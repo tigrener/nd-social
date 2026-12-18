@@ -252,7 +252,12 @@ async function carica(f, meta, bar) {
   meta.innerHTML = '<span class="ok">✅ Caricato e salvato su Drive</span>';
 }
 
-// avvio
+// avvio — link di configurazione: ...#u=<indirizzo backend>&p=<PIN> (il frammento # non viene mai inviato al server)
+if (location.hash.includes('u=')) {
+  const h = new URLSearchParams(location.hash.slice(1));
+  localStorage.nd_url = h.get('u') || ''; localStorage.nd_pin = h.get('p') || '';
+  history.replaceState(null, '', location.pathname);
+}
 $('i-url').value = cfg().url; $('i-pin').value = cfg().pin;
 mostraRipresa();
 if (!cfg().url) vai('imp'); else aggiornaStato();
