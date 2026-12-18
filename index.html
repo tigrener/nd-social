@@ -37,6 +37,9 @@
   .file:last-child { border-bottom:0; }
   .file .nm { font-size:14px; word-break:break-all; }
   .file .meta { font-size:12px; color:var(--mute); }
+  .file .dida { font-size:13px; margin-top:6px; white-space:pre-wrap; background:#1b2150; border-radius:10px; padding:8px; }
+  .file .azioni { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .mini { border:0; border-radius:10px; padding:10px 12px; font-size:14px; font-weight:700; background:#ffe600; color:#111; text-decoration:none; }
   .bar { height:8px; background:#0f1433; border-radius:8px; overflow:hidden; margin-top:6px; }
   .bar i { display:block; height:100%; width:0; background:var(--gold); transition:width .3s; }
   .ok { color:var(--ok); } .err { color:var(--err); }
@@ -103,9 +106,9 @@
   <section class="tab" id="t-archivio">
     <div class="card">
       <div class="seg" id="seg">
-        <button class="on" data-c="Originali">Originali</button>
+        <button data-c="Originali">Originali</button>
         <button data-c="In lavorazione">In lavorazione</button>
-        <button data-c="Pronti">Pronti</button>
+        <button class="on" data-c="Pronti">Pronti</button>
         <button data-c="Pubblicati">Pubblicati</button>
       </div>
       <div id="lista"><p class="soon">Caricamento…</p></div>
@@ -167,7 +170,7 @@ async function aggiornaStato() {
   } catch (e) { $('conn').textContent = e.message; }
 }
 
-let cartellaAtt = 'Originali';
+let cartellaAtt = 'Pronti';
 document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
   cartellaAtt = b.dataset.c;
   document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
@@ -177,10 +180,27 @@ async function carListe() {
   $('lista').innerHTML = '<p class="soon">Caricamento…</p>';
   try {
     const j = await api('lista', { cartella: cartellaAtt });
-    $('lista').innerHTML = j.file.length ? j.file.map(f =>
-      `<div class="file"><div class="nm">${esc(f.nome)}</div><div class="meta">${f.mb} MB · ${new Date(f.data).toLocaleString('it-IT')}</div></div>`
+    didascalie = j.file.map(f => f.descrizione || '');
+    $('lista').innerHTML = j.file.length ? j.file.map((f, i) =>
+      `<div class="file"><div class="nm">${esc(f.nome)}</div><div class="meta">${f.mb} MB · ${new Date(f.data).toLocaleString('it-IT')}</div>` +
+      (f.descrizione ? `<div class="dida">${esc(f.descrizione)}</div>` : '') +
+      `<div class="azioni">` +
+      (f.link ? `<a class="mini" href="${esc(f.link)}" target="_blank" rel="noopener">▶️ Guarda</a>` : '') +
+      (f.descrizione ? `<button class="mini" onclick="copiaDida(${i}, this)">📋 Copia didascalia</button>` : '') +
+      `</div></div>`
     ).join('') : '<p class="soon">Nessun video qui.</p>';
   } catch (e) { $('lista').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+let didascalie = [];
+async function copiaDida(i, b) {
+  const t = didascalie[i];
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { // riserva per Safari vecchi
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); ta.remove();
+  }
+  b.textContent = '✅ Copiata! Incollala su TikTok';
+  setTimeout(() => { b.textContent = '📋 Copia didascalia'; }, 3000);
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
