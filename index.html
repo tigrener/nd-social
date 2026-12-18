@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Night and Day Claudi</title>
+<meta name="theme-color" content="#0b0f2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="N&D Social">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root { --bg:#0b0f2a; --card:#151a3d; --line:#262d63; --txt:#f3f4ff; --mute:#9aa0c8; --gold:#ffd21f; --ok:#35d07f; --err:#ff5470; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+         padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom)); }
+  header { padding:18px 18px 8px; }
+  header h1 { margin:0; font-size:22px; letter-spacing:.5px; }
+  header h1 b { color:var(--gold); }
+  header p { margin:2px 0 0; color:var(--mute); font-size:13px; }
+  main { padding:0 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin:12px 0; }
+  .card h2 { margin:0 0 10px; font-size:17px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stat { background:#0f1433; border-radius:12px; padding:12px; }
+  .stat .n { font-size:28px; font-weight:800; color:var(--gold); }
+  .stat .l { font-size:13px; color:var(--mute); }
+  .btn { display:block; width:100%; border:0; border-radius:14px; padding:16px; font-size:17px; font-weight:700;
+         background:var(--gold); color:#141414; text-align:center; }
+  .btn.sec { background:#262d63; color:var(--txt); }
+  .btn:disabled { opacity:.5; }
+  input[type=text], input[type=password], input[type=url] { width:100%; padding:13px; border-radius:12px; border:1px solid var(--line);
+         background:#0f1433; color:var(--txt); font-size:16px; margin:6px 0 12px; }
+  label { font-size:14px; color:var(--mute); }
+  .file { padding:10px 0; border-bottom:1px solid var(--line); }
+  .file:last-child { border-bottom:0; }
+  .file .nm { font-size:14px; word-break:break-all; }
+  .file .meta { font-size:12px; color:var(--mute); }
+  .bar { height:8px; background:#0f1433; border-radius:8px; overflow:hidden; margin-top:6px; }
+  .bar i { display:block; height:100%; width:0; background:var(--gold); transition:width .3s; }
+  .ok { color:var(--ok); } .err { color:var(--err); }
+  .soon { color:var(--mute); font-size:14px; }
+  nav { position:fixed; bottom:0; left:0; right:0; display:flex; background:#0a0d24; border-top:1px solid var(--line);
+        padding-bottom:env(safe-area-inset-bottom); }
+  nav button { flex:1; background:none; border:0; color:var(--mute); padding:10px 0 12px; font-size:11px; }
+  nav button span { display:block; font-size:22px; }
+  nav button.on { color:var(--gold); }
+  .tab { display:none; } .tab.on { display:block; }
+  .seg { display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap; }
+  .seg button { border:1px solid var(--line); background:none; color:var(--txt); border-radius:20px; padding:7px 12px; font-size:13px; }
+  .seg button.on { background:var(--gold); color:#141414; border-color:var(--gold); }
+</style>
+</head>
+<body>
+<header>
+  <h1>NIGHT <b>AND</b> DAY CLAUDI</h1>
+  <p>Reparto social · <span id="conn">non collegato</span></p>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section class="tab on" id="t-home">
+    <div class="card">
+      <h2>Situazione</h2>
+      <div class="grid">
+        <div class="stat"><div class="n" id="c-Originali">–</div><div class="l">Video originali</div></div>
+        <div class="stat"><div class="n" id="c-In lavorazione">–</div><div class="l">In lavorazione</div></div>
+        <div class="stat"><div class="n" id="c-Pronti">–</div><div class="l">Pronti</div></div>
+        <div class="stat"><div class="n" id="c-Pubblicati">–</div><div class="l">Pubblicati</div></div>
+      </div>
+    </div>
+    <button class="btn" onclick="vai('carica')">⬆️ Carica nuovi video</button>
+    <div class="card">
+      <h2>In arrivo</h2>
+      <p class="soon">Calendario editoriale, anteprime da approvare, statistiche Instagram/TikTok e notifiche: si attivano nelle prossime fasi.</p>
+    </div>
+  </section>
+
+  <!-- CARICA -->
+  <section class="tab" id="t-carica">
+    <div class="card">
+      <h2>Carica video dalla galleria</h2>
+      <p class="soon">Puoi sceglierne più di uno. Tieni l'app aperta finché non vedi ✅. Se la connessione salta, riprende da sola.</p>
+      <input type="file" id="pick" accept="video/*" multiple hidden>
+      <button class="btn" onclick="document.getElementById('pick').click()">📱 Scegli i video</button>
+    </div>
+    <div class="card" id="ripresa" style="display:none">
+      <h2>Caricamento interrotto</h2>
+      <p class="soon" id="ripresa-txt"></p>
+      <p class="soon">Riscegli lo stesso video: riparte da dove si era fermato.</p>
+    </div>
+    <div class="card" id="coda-card" style="display:none">
+      <h2>Caricamento</h2>
+      <div id="coda"></div>
+    </div>
+  </section>
+
+  <!-- ARCHIVIO -->
+  <section class="tab" id="t-archivio">
+    <div class="card">
+      <div class="seg" id="seg">
+        <button class="on" data-c="Originali">Originali</button>
+        <button data-c="In lavorazione">In lavorazione</button>
+        <button data-c="Pronti">Pronti</button>
+        <button data-c="Pubblicati">Pubblicati</button>
+      </div>
+      <div id="lista"><p class="soon">Caricamento…</p></div>
+    </div>
+  </section>
+
+  <!-- IMPOSTAZIONI -->
+  <section class="tab" id="t-imp">
+    <div class="card">
+      <h2>Collegamento</h2>
+      <label>Indirizzo del backend</label>
+      <input type="url" id="i-url" placeholder="https://script.google.com/macros/s/.../exec">
+      <label>PIN</label>
+      <input type="password" id="i-pin" inputmode="numeric" placeholder="6 cifre">
+      <button class="btn" onclick="salva()">Salva e prova</button>
+      <p id="i-esito"></p>
+    </div>
+    <div class="card">
+      <h2>Installa sull'iPhone</h2>
+      <p class="soon">In Safari tocca <b>Condividi</b> ⬆️ e poi <b>Aggiungi alla schermata Home</b>.</p>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="on" data-t="home"><span>🏠</span>Home</button>
+  <button data-t="carica"><span>⬆️</span>Carica</button>
+  <button data-t="archivio"><span>🎬</span>Video</button>
+  <button data-t="imp"><span>⚙️</span>Impostazioni</button>
+</nav>
+
+<script>
+const CHUNK = 8 * 1024 * 1024;           // 8 MB, multiplo di 256 KB come vuole Google
+const cfg = () => ({ url: localStorage.nd_url || '', pin: localStorage.nd_pin || '' });
+const $ = id => document.getElementById(id);
+
+async function api(azione, extra = {}) {
+  const { url, pin } = cfg();
+  if (!url || !pin) throw new Error('Vai in Impostazioni e inserisci indirizzo e PIN');
+  const r = await fetch(url, { method: 'POST', body: JSON.stringify({ azione, pin, ...extra }) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.errore || 'errore');
+  return j;
+}
+
+function vai(t) {
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  if (t === 'home') aggiornaStato();
+  if (t === 'archivio') carListe();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => vai(b.dataset.t));
+
+async function aggiornaStato() {
+  try {
+    const j = await api('stato');
+    $('conn').textContent = 'collegato ✅';
+    for (const k in j.conta) { const el = $('c-' + k); if (el) el.textContent = j.conta[k]; }
+  } catch (e) { $('conn').textContent = e.message; }
+}
+
+let cartellaAtt = 'Originali';
+document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
+  cartellaAtt = b.dataset.c;
+  document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
+  carListe();
+});
+async function carListe() {
+  $('lista').innerHTML = '<p class="soon">Caricamento…</p>';
+  try {
+    const j = await api('lista', { cartella: cartellaAtt });
+    $('lista').innerHTML = j.file.length ? j.file.map(f =>
+      `<div class="file"><div class="nm">${esc(f.nome)}</div><div class="meta">${f.mb} MB · ${new Date(f.data).toLocaleString('it-IT')}</div></div>`
+    ).join('') : '<p class="soon">Nessun video qui.</p>';
+  } catch (e) { $('lista').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function salva() {
+  localStorage.nd_url = $('i-url').value.trim();
+  localStorage.nd_pin = $('i-pin').value.trim();
+  $('i-esito').textContent = 'Provo…';
+  api('ping').then(() => { $('i-esito').innerHTML = '<span class="ok">Collegato ✅</span>'; aggiornaStato(); })
+             .catch(e => { $('i-esito').innerHTML = `<span class="err">${esc(e.message)}</span>`; });
+}
+
+// ---------- CARICAMENTO A PEZZI CON RIPRESA ----------
+const chiave = f => 'nd_up_' + f.name + '_' + f.size;
+function mostraRipresa() {
+  const pend = Object.keys(localStorage).filter(k => k.startsWith('nd_up_')).map(k => JSON.parse(localStorage[k]));
+  $('ripresa').style.display = pend.length ? 'block' : 'none';
+  $('ripresa-txt').textContent = pend.map(p => `${p.nome}: ${Math.round(p.offset / p.size * 100)}%`).join(' · ');
+}
+
+$('pick').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (!files.length) return;
+  $('coda-card').style.display = 'block';
+  const righe = files.map((f, i) => {
+    const d = document.createElement('div'); d.className = 'file';
+    d.innerHTML = `<div class="nm">${esc(f.name)}</div><div class="meta" id="m${i}">In coda · ${(f.size / 1048576).toFixed(0)} MB</div><div class="bar"><i id="b${i}"></i></div>`;
+    $('coda').prepend(d); return i;
+  });
+  let lock = null;
+  try { lock = await navigator.wakeLock?.request('screen'); } catch (_) {}
+  for (let i = 0; i < files.length; i++) {
+    try { await carica(files[i], $('m' + righe[i]), $('b' + righe[i])); }
+    catch (err) { $('m' + righe[i]).innerHTML = `<span class="err">❌ ${esc(err.message)}</span>`; }
+  }
+  try { lock && lock.release(); } catch (_) {}
+  mostraRipresa(); aggiornaStato();
+};
+
+async function carica(f, meta, bar) {
+  const k = chiave(f);
+  let st = localStorage[k] ? JSON.parse(localStorage[k]) : null;
+  if (!st) {
+    meta.textContent = 'Preparo…';
+    const j = await api('inizia', { nome: f.name, dimensione: f.size, tipo: f.type || 'video/quicktime' });
+    st = { url: j.url, offset: 0, size: f.size, nome: f.name };
+    localStorage[k] = JSON.stringify(st);
+  }
+  while (st.offset < f.size) {
+    const fine = Math.min(st.offset + CHUNK, f.size);
+    let tentativo = 0, r;
+    while (true) {
+      try {
+        r = await fetch(st.url, { method: 'PUT', headers: { 'Content-Range': `bytes ${st.offset}-${fine - 1}/${f.size}` }, body: f.slice(st.offset, fine) });
+        if (r.status === 308 || r.ok) break;
+        if (r.status === 404 || r.status === 410) { delete localStorage[k]; throw new Error('Sessione scaduta: riscegli il video'); }
+        throw new Error('HTTP ' + r.status);
+      } catch (err) {
+        if (String(err.message).startsWith('Sessione')) throw err;
+        if (++tentativo > 6) throw new Error('Connessione assente. Riscegli il video per riprendere.');
+        meta.textContent = `Connessione instabile, riprovo (${tentativo}/6)…`;
+        await new Promise(res => setTimeout(res, 2000 * tentativo));
+      }
+    }
+    st.offset = fine; localStorage[k] = JSON.stringify(st);
+    const pct = Math.round(fine / f.size * 100);
+    bar.style.width = pct + '%';
+    meta.textContent = `${pct}% · ${(fine / 1048576).toFixed(0)} / ${(f.size / 1048576).toFixed(0)} MB`;
+    if (r.ok) break;
+  }
+  delete localStorage[k];
+  bar.style.width = '100%'; bar.style.background = 'var(--ok)';
+  meta.innerHTML = '<span class="ok">✅ Caricato e salvato su Drive</span>';
+}
+
+// avvio
+$('i-url').value = cfg().url; $('i-pin').value = cfg().pin;
+mostraRipresa();
+if (!cfg().url) vai('imp'); else aggiornaStato();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
