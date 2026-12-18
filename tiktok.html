@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Collegamento TikTok - ND Social</title>
+<style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 20px;text-align:center}
+#c{word-break:break-all;background:#f3f3f3;padding:12px;border-radius:8px;font-family:monospace;display:none}
+button{font-size:18px;padding:12px 24px;border-radius:10px;border:0;background:#fe2c55;color:#fff}</style></head>
+<body>
+<h1>Collegamento TikTok</h1>
+<p id="msg">Attendere...</p>
+<div id="c"></div>
+<p><button id="b" style="display:none">Copia codice</button></p>
+<script>
+// Pagina di ritorno dopo il login TikTok: mostra il codice temporaneo (dura pochi minuti, si usa una sola volta).
+const q = new URLSearchParams(location.search);
+const code = q.get('code'), err = q.get('error');
+const msg = document.getElementById('msg'), box = document.getElementById('c'), b = document.getElementById('b');
+if (code) {
+  msg.textContent = 'Collegamento riuscito. Premi "Copia codice".';
+  box.textContent = code; b.style.display = 'inline-block';
+  b.onclick = () => navigator.clipboard.writeText(code).then(() => { b.textContent = 'Copiato!'; });
+} else {
+  msg.textContent = err ? ('TikTok ha risposto: ' + err + ' ' + (q.get('error_description') || '')) : 'Nessun codice ricevuto.';
+}
+// toglie il codice dall'indirizzo della pagina
+history.replaceState(null, '', location.pathname);
+</script>
+</body></html>
