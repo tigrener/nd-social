@@ -82,8 +82,11 @@
     <div class="card">
       <h2>Carica video dalla galleria</h2>
       <p class="soon">Puoi sceglierne più di uno. Tieni l'app aperta finché non vedi ✅. Se la connessione salta, riprende da sola.</p>
-      <input type="file" id="pick" accept="video/*" multiple hidden>
-      <button class="btn" onclick="document.getElementById('pick').click()">📱 Scegli i video</button>
+      <label class="btn" style="position:relative;overflow:hidden" onclick="segnala('Scelta video aperta… dopo la spunta blu attendi qualche secondo: l\'iPhone prepara il video.')">📱 Scegli i video
+        <input type="file" id="pick" accept="video/*,.mov,.mp4,.m4v" multiple
+               style="position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:0">
+      </label>
+      <p class="soon" id="avviso" style="margin:10px 0 0"></p>
     </div>
     <div class="card" id="ripresa" style="display:none">
       <h2>Caricamento interrotto</h2>
@@ -197,9 +200,22 @@ function mostraRipresa() {
   $('ripresa-txt').textContent = pend.map(p => `${p.nome}: ${Math.round(p.offset / p.size * 100)}%`).join(' · ');
 }
 
-$('pick').onchange = async e => {
-  const files = [...e.target.files]; e.target.value = '';
-  if (!files.length) return;
+function segnala(t, errore) { const a = $('avviso'); if (a) a.innerHTML = errore ? `<span class="err">⚠️ ${esc(t)}</span>` : esc(t); }
+window.addEventListener('error', e => segnala('Errore: ' + e.message, true));
+window.addEventListener('unhandledrejection', e => segnala('Errore: ' + (e.reason && e.reason.message || e.reason), true));
+
+let inCorso = false;
+async function scelti(e) {
+  const files = [...(e.target.files || [])];
+  if (!files.length) { segnala('Nessun video ricevuto dall\'iPhone. Riprova scegliendone uno solo.', true); return; }
+  if (inCorso) return;
+  inCorso = true;
+  segnala(`Ricevuti ${files.length} video ✅ Inizio il caricamento…`);
+  try { await avvia(files); } finally { inCorso = false; e.target.value = ''; }
+}
+$('pick').addEventListener('change', scelti);
+
+async function avvia(files) {
   $('coda-card').style.display = 'block';
   const righe = files.map((f, i) => {
     const d = document.createElement('div'); d.className = 'file';
