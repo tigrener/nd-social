@@ -162,11 +162,15 @@ function vai(t) {
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => vai(b.dataset.t));
 
+function mostraConta(conta) { for (const k in conta) { const el = $('c-' + k); if (el) el.textContent = conta[k]; } }
 async function aggiornaStato() {
+  // mostra subito gli ultimi numeri salvati, poi aggiorna in sottofondo (Google risponde in ~3 s)
+  if (localStorage.nd_conta) { mostraConta(JSON.parse(localStorage.nd_conta)); $('conn').textContent = 'aggiorno…'; }
   try {
     const j = await api('stato');
     $('conn').textContent = 'collegato ✅';
-    for (const k in j.conta) { const el = $('c-' + k); if (el) el.textContent = j.conta[k]; }
+    localStorage.nd_conta = JSON.stringify(j.conta);
+    mostraConta(j.conta);
   } catch (e) { $('conn').textContent = e.message; }
 }
 
@@ -177,19 +181,29 @@ document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
   carListe();
 });
 async function carListe() {
-  $('lista').innerHTML = '<p class="soon">Caricamento…</p>';
+  const c = cartellaAtt, ck = 'nd_lista_' + c;
+  // lista salvata subito sullo schermo, poi quella nuova appena arriva
+  if (localStorage[ck]) disegnaLista(JSON.parse(localStorage[ck]), true);
+  else $('lista').innerHTML = '<p class="soon">Caricamento…</p>';
   try {
-    const j = await api('lista', { cartella: cartellaAtt });
+    const j = await api('lista', { cartella: c });
+    localStorage[ck] = JSON.stringify(j.file);
+    if (c === cartellaAtt) disegnaLista(j.file, false);
+  } catch (e) { if (c === cartellaAtt && !localStorage[ck]) $('lista').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+function disegnaLista(file, vecchia) {
+  {
+    const j = { file };
     didascalie = j.file.map(f => f.descrizione || '');
-    $('lista').innerHTML = j.file.length ? j.file.map((f, i) =>
+    $('lista').innerHTML = (vecchia ? '<p class="soon">aggiorno…</p>' : '') + (j.file.length ? j.file.map((f, i) =>
       `<div class="file"><div class="nm">${esc(f.nome)}</div><div class="meta">${f.mb} MB · ${new Date(f.data).toLocaleString('it-IT')}</div>` +
       (f.descrizione ? `<div class="dida">${esc(f.descrizione)}</div>` : '') +
       `<div class="azioni">` +
       (f.link ? `<a class="mini" href="${esc(f.link)}" target="_blank" rel="noopener">▶️ Guarda</a>` : '') +
       (f.descrizione ? `<button class="mini" onclick="copiaDida(${i}, this)">📋 Copia didascalia</button>` : '') +
       `</div></div>`
-    ).join('') : '<p class="soon">Nessun video qui.</p>';
-  } catch (e) { $('lista').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+    ).join('') : '<p class="soon">Nessun video qui.</p>');
+  }
 }
 let didascalie = [];
 async function copiaDida(i, b) {
