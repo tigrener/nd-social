@@ -79,6 +79,10 @@
       <p class="soon">Escono da soli all'ora indicata (il PC deve essere acceso).</p>
       <div id="cal"><p class="soon">Caricamento…</p></div>
     </div>
+    <div class="card">
+      <h2>📊 Statistiche</h2>
+      <div id="stat"><p class="soon">Caricamento…</p></div>
+    </div>
   </section>
 
   <!-- CARICA -->
@@ -174,6 +178,7 @@ async function aggiornaStato() {
     mostraConta(j.conta);
   } catch (e) { $('conn').textContent = e.message; }
   caricaCalendario();
+  caricaStat();
 }
 
 const GG = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
@@ -186,10 +191,51 @@ function disegnaCalendario(c) {
     if (u.esito === 'pubblicato') st = u.instagram ? `✅ <a href="${esc(u.instagram)}" target="_blank" rel="noopener" style="color:var(--ok)">uscito</a>` : '✅ uscito';
     else if (u.esito === 'in corso') st = '⏳ sto pubblicando';
     else if (u.esito === 'errore' || u.esito === 'bloccato') st = '<span class="err">⚠️ non uscito</span>';
-    else if (d.getTime() + 2 * 3600e3 < ora) st = '<span class="err">⚠️ saltato (PC spento?)</span>';
+    else if (d.getTime() + 2 * 3600e3 < ora) st = '⏳ lo sposto al prossimo orario libero';
+    if (u.facebook && String(u.facebook).startsWith('http')) st += ` · <a href="${esc(u.facebook)}" target="_blank" rel="noopener" style="color:var(--ok)">Facebook</a>`;
+    const fermabile = !u.esito || u.esito === 'in programma';
+    const tolto = localStorage['nd_no_' + u.id];
     return `<div class="file"><div class="nm">${GG[d.getDay()]} ${d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })} · ${u.quando.slice(11)}</div>` +
-           `<div class="meta">${esc(u.titolo)}</div><div class="meta">${st}</div></div>`;
+           `<div class="meta">${esc(u.titolo)}</div><div class="meta">${st}</div>` +
+           (fermabile && u.id ? (tolto ? `<div class="meta err">🚫 fermato: lo tolgo dal calendario</div>`
+             : `<div class="azioni"><button class="mini" style="background:#ff6b6b" onclick="togli('${esc(u.id)}', this)">🚫 Non pubblicare</button></div>`) : '') +
+           `</div>`;
   }).join('') + `<p class="soon">aggiornato ${esc(c.aggiornato || '')}</p>`;
+}
+async function togli(id, b) {
+  if (!b.dataset.sicuro) { // primo tocco: chiede conferma
+    b.dataset.sicuro = '1'; b.textContent = '⚠️ Tocca ancora per fermarlo';
+    setTimeout(() => { if (b.isConnected && b.dataset.sicuro) { delete b.dataset.sicuro; b.textContent = '🚫 Non pubblicare'; } }, 5000);
+    return;
+  }
+  delete b.dataset.sicuro; b.disabled = true; b.textContent = 'Invio…';
+  try {
+    await api('togli', { id });
+    localStorage['nd_no_' + id] = '1';
+    b.outerHTML = '<div class="meta err">🚫 fermato: lo tolgo dal calendario</div>';
+  } catch (e) { b.disabled = false; b.textContent = '❌ ' + e.message; }
+}
+const num = n => (n === null || n === undefined) ? '–' : Number(n).toLocaleString('it-IT');
+const var7 = n => (n === null || n === undefined) ? '' : ` <span class="${n >= 0 ? 'ok' : 'err'}">(${n >= 0 ? '+' : ''}${n} in 7 gg)</span>`;
+function disegnaStat(s) {
+  if (!s) { $('stat').innerHTML = '<p class="soon">Ancora nessun dato: il PC le raccoglie ogni 6 ore.</p>'; return; }
+  $('stat').innerHTML =
+    `<div class="grid"><div class="stat"><div class="n">${num(s.ig_follower)}</div><div class="l">Follower Instagram${var7(s.ig_follower_7g)}</div></div>` +
+    `<div class="stat"><div class="n">${num(s.fb_follower)}</div><div class="l">Follower Facebook${var7(s.fb_follower_7g)}</div></div></div>` +
+    (s.mediana_views ? `<p class="soon">Un reel tipico fa ${num(s.mediana_views)} visualizzazioni.</p>` : '') +
+    (s.ultimi || []).map(p => `<div class="file"><div class="nm">${esc(p.testo || '(senza testo)')}</div>` +
+      `<div class="meta">${esc(p.data)} · ${p.views !== null && p.views !== undefined ? '👁 ' + num(p.views) + ' · ' : ''}❤️ ${num(p.like)} · 💬 ${num(p.commenti)}` +
+      (p.salvati !== null && p.salvati !== undefined ? ` · 🔖 ${num(p.salvati)} · ↗️ ${num(p.condivisioni)}` : '') + `</div>` +
+      (p.link ? `<div class="meta"><a href="${esc(p.link)}" target="_blank" rel="noopener" style="color:var(--gold)">apri</a></div>` : '') + `</div>`).join('') +
+    `<p class="soon">aggiornato ${esc(s.aggiornato || '')}</p>`;
+}
+async function caricaStat() {
+  if (localStorage.nd_stat) disegnaStat(JSON.parse(localStorage.nd_stat));
+  try {
+    const j = await api('statistiche');
+    localStorage.nd_stat = JSON.stringify(j.statistiche);
+    disegnaStat(j.statistiche);
+  } catch (e) { if (!localStorage.nd_stat) $('stat').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 async function caricaCalendario() {
   if (localStorage.nd_cal) disegnaCalendario(JSON.parse(localStorage.nd_cal));
