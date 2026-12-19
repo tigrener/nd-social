@@ -201,6 +201,9 @@ function disegnaLista(file, vecchia) {
       `<div class="azioni">` +
       (f.link ? `<a class="mini" href="${esc(f.link)}" target="_blank" rel="noopener">▶️ Guarda</a>` : '') +
       (f.descrizione ? `<button class="mini" onclick="copiaDida(${i}, this)">📋 Copia didascalia</button>` : '') +
+      (cartellaAtt === 'Pronti' ? (localStorage['nd_ok_' + f.id]
+        ? `<span class="mini" style="background:#35d07f">✅ Approvato · lo pubblico su Instagram</span>`
+        : `<button class="mini" style="background:#35d07f" onclick="approva('${esc(f.id)}', this)">👍 Approva e pubblica su IG</button>`) : '') +
       `</div></div>`
     ).join('') : '<p class="soon">Nessun video qui.</p>');
   }
@@ -215,6 +218,19 @@ async function copiaDida(i, b) {
   }
   b.textContent = '✅ Copiata! Incollala su TikTok';
   setTimeout(() => { b.textContent = '📋 Copia didascalia'; }, 3000);
+}
+async function approva(id, b) {
+  if (!b.dataset.sicuro) { // primo tocco: chiede conferma, cosi non si pubblica per sbaglio
+    b.dataset.sicuro = '1'; b.textContent = '⚠️ Tocca ancora: va su Instagram';
+    setTimeout(() => { if (b.isConnected && b.dataset.sicuro) { delete b.dataset.sicuro; b.textContent = '👍 Approva e pubblica su IG'; } }, 5000);
+    return;
+  }
+  delete b.dataset.sicuro; b.disabled = true; b.textContent = 'Invio…';
+  try {
+    await api('approva', { id });
+    localStorage['nd_ok_' + id] = '1';
+    b.outerHTML = '<span class="mini" style="background:#35d07f">✅ Approvato · lo pubblico su Instagram</span>';
+  } catch (e) { b.disabled = false; b.textContent = '❌ ' + e.message; }
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
