@@ -75,8 +75,9 @@
     </div>
     <button class="btn" onclick="vai('carica')">⬆️ Carica nuovi video</button>
     <div class="card">
-      <h2>In arrivo</h2>
-      <p class="soon">Calendario editoriale, anteprime da approvare, statistiche Instagram/TikTok e notifiche: si attivano nelle prossime fasi.</p>
+      <h2>📅 Calendario Instagram</h2>
+      <p class="soon">Escono da soli all'ora indicata (il PC deve essere acceso).</p>
+      <div id="cal"><p class="soon">Caricamento…</p></div>
     </div>
   </section>
 
@@ -172,6 +173,31 @@ async function aggiornaStato() {
     localStorage.nd_conta = JSON.stringify(j.conta);
     mostraConta(j.conta);
   } catch (e) { $('conn').textContent = e.message; }
+  caricaCalendario();
+}
+
+const GG = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
+function disegnaCalendario(c) {
+  if (!c || !c.uscite || !c.uscite.length) { $('cal').innerHTML = '<p class="soon">Nessuna uscita in programma.</p>'; return; }
+  const ora = Date.now();
+  $('cal').innerHTML = c.uscite.map(u => {
+    const d = new Date(u.quando.replace(' ', 'T'));
+    let st = '🕒 in programma';
+    if (u.esito === 'pubblicato') st = u.instagram ? `✅ <a href="${esc(u.instagram)}" target="_blank" rel="noopener" style="color:var(--ok)">uscito</a>` : '✅ uscito';
+    else if (u.esito === 'in corso') st = '⏳ sto pubblicando';
+    else if (u.esito === 'errore' || u.esito === 'bloccato') st = '<span class="err">⚠️ non uscito</span>';
+    else if (d.getTime() + 2 * 3600e3 < ora) st = '<span class="err">⚠️ saltato (PC spento?)</span>';
+    return `<div class="file"><div class="nm">${GG[d.getDay()]} ${d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })} · ${u.quando.slice(11)}</div>` +
+           `<div class="meta">${esc(u.titolo)}</div><div class="meta">${st}</div></div>`;
+  }).join('') + `<p class="soon">aggiornato ${esc(c.aggiornato || '')}</p>`;
+}
+async function caricaCalendario() {
+  if (localStorage.nd_cal) disegnaCalendario(JSON.parse(localStorage.nd_cal));
+  try {
+    const j = await api('calendario');
+    localStorage.nd_cal = JSON.stringify(j.calendario);
+    disegnaCalendario(j.calendario);
+  } catch (e) { if (!localStorage.nd_cal) $('cal').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 
 let cartellaAtt = 'Pronti';
