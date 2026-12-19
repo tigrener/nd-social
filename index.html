@@ -339,6 +339,9 @@ function disegnaLista(file, vecchia) {
       (cartellaAtt === 'Pronti' ? (localStorage['nd_ok_' + f.id]
         ? `<span class="mini" style="background:#35d07f">✅ Approvato · lo pubblico su Instagram</span>`
         : `<button class="mini" style="background:#35d07f" onclick="approva('${esc(f.id)}', this)">👍 Approva e pubblica su IG</button>`) : '') +
+      (cartellaAtt === 'Pronti' ? (localStorage['nd_no_' + f.id]
+        ? `<span class="mini" style="background:#ff6b6b">🗑️ Scartato: non verrà pubblicato</span>`
+        : `<button class="mini" style="background:#ff6b6b" onclick="scarta('${esc(f.id)}', this)">🗑️ Scarta</button>`) : '') +
       `</div></div>`
     ).join('') : '<p class="soon">Nessun video qui.</p>');
   }
@@ -365,6 +368,19 @@ async function approva(id, b) {
     await api('approva', { id });
     localStorage['nd_ok_' + id] = '1';
     b.outerHTML = '<span class="mini" style="background:#35d07f">✅ Approvato · lo pubblico su Instagram</span>';
+  } catch (e) { b.disabled = false; b.textContent = '❌ ' + e.message; }
+}
+async function scarta(id, b) {
+  if (!b.dataset.sicuro) { // primo tocco: chiede conferma
+    b.dataset.sicuro = '1'; b.textContent = '⚠️ Tocca ancora per scartarlo';
+    setTimeout(() => { if (b.isConnected && b.dataset.sicuro) { delete b.dataset.sicuro; b.textContent = '🗑️ Scarta'; } }, 5000);
+    return;
+  }
+  delete b.dataset.sicuro; b.disabled = true; b.textContent = 'Invio…';
+  try {
+    await api('togli', { id }); // stesso segnale di "Non pubblicare": il PC lo toglie dal calendario e lo sposta in Scartati
+    localStorage['nd_no_' + id] = '1';
+    b.outerHTML = '<span class="mini" style="background:#ff6b6b">🗑️ Scartato: non verrà pubblicato</span>';
   } catch (e) { b.disabled = false; b.textContent = '❌ ' + e.message; }
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
