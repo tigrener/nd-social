@@ -80,6 +80,20 @@
       <div id="cal"><p class="soon">Caricamento…</p></div>
     </div>
     <div class="card">
+      <h2>📣 Storia veloce su Instagram</h2>
+      <p class="soon">Scrivi l'avviso: il PC crea la storia (scritta gialla su sfondo dei nostri video) e la pubblica entro 5 minuti.</p>
+      <label>Scritta grande (es. SIAMO A NOVARA)</label>
+      <input type="text" id="st-1" maxlength="60" placeholder="SIAMO A NOVARA">
+      <label>Scritta piccola (es. fino a domenica 22)</label>
+      <input type="text" id="st-2" maxlength="90" placeholder="vi aspettiamo tutti i giorni">
+      <button class="btn" id="st-btn" onclick="storia(this)">📣 Pubblica la storia</button>
+      <p class="soon" id="st-esito"></p>
+    </div>
+    <div class="card">
+      <h2>💬 Commenti da rispondere</h2>
+      <div id="com"><p class="soon">Caricamento…</p></div>
+    </div>
+    <div class="card">
       <h2>📊 Statistiche</h2>
       <div id="stat"><p class="soon">Caricamento…</p></div>
     </div>
@@ -178,6 +192,7 @@ async function aggiornaStato() {
     mostraConta(j.conta);
   } catch (e) { $('conn').textContent = e.message; }
   caricaCalendario();
+  caricaCommenti();
   caricaStat();
 }
 
@@ -228,6 +243,51 @@ function disegnaStat(s) {
       (p.salvati !== null && p.salvati !== undefined ? ` · 🔖 ${num(p.salvati)} · ↗️ ${num(p.condivisioni)}` : '') + `</div>` +
       (p.link ? `<div class="meta"><a href="${esc(p.link)}" target="_blank" rel="noopener" style="color:var(--gold)">apri</a></div>` : '') + `</div>`).join('') +
     `<p class="soon">aggiornato ${esc(s.aggiornato || '')}</p>`;
+}
+async function storia(b) {
+  const r1 = $('st-1').value.trim(), r2 = $('st-2').value.trim();
+  if (!r1) { $('st-esito').innerHTML = '<span class="err">Scrivi almeno la scritta grande.</span>'; return; }
+  if (!b.dataset.sicuro) { // primo tocco: conferma, perche va subito online
+    b.dataset.sicuro = '1'; b.textContent = '⚠️ Tocca ancora: va online su Instagram';
+    setTimeout(() => { if (b.dataset.sicuro) { delete b.dataset.sicuro; b.textContent = '📣 Pubblica la storia'; } }, 5000);
+    return;
+  }
+  delete b.dataset.sicuro; b.disabled = true; b.textContent = 'Invio…';
+  try {
+    await api('coda', { tipo: 'storia', dati: { riga1: r1, riga2: r2 } });
+    $('st-esito').innerHTML = '<span class="ok">✅ Inviata: il PC la pubblica entro 5 minuti e ti manda un\'email.</span>';
+    $('st-1').value = ''; $('st-2').value = '';
+  } catch (e) { $('st-esito').innerHTML = `<span class="err">❌ ${esc(e.message)}</span>`; }
+  b.disabled = false; b.textContent = '📣 Pubblica la storia';
+}
+let commenti = [];
+function disegnaCommenti(c) {
+  commenti = (c && c.commenti || []).filter(x => !localStorage['nd_risp_' + x.id]);
+  if (!commenti.length) { $('com').innerHTML = '<p class="soon">Nessun commento in attesa di risposta 👍</p>'; return; }
+  $('com').innerHTML = commenti.map((x, i) =>
+    `<div class="file" id="com-${i}"><div class="nm">${x.dove === 'facebook' ? '📘' : '📸'} ${esc(x.chi)}: ${esc(x.testo)}</div>` +
+    `<div class="meta">${esc(x.quando)} · sul post: ${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener" style="color:var(--gold)">${esc(x.post || 'apri')}</a>` : esc(x.post)}</div>` +
+    `<textarea id="com-t-${i}" rows="2" style="width:100%;margin-top:6px;border-radius:10px;padding:8px;background:#1b2150;color:var(--txt);border:1px solid var(--line)">${esc(x.bozza || '')}</textarea>` +
+    `<div class="azioni"><button class="mini" style="background:#35d07f" onclick="rispondiCom(${i}, this)">💬 Invia risposta</button></div></div>`
+  ).join('') + `<p class="soon">aggiornato ${esc(c.aggiornato || '')} · la risposta è una bozza: correggila come vuoi</p>`;
+}
+async function rispondiCom(i, b) {
+  const x = commenti[i], testo = $('com-t-' + i).value.trim();
+  if (!testo) { b.textContent = '✏️ Scrivi una risposta'; return; }
+  b.disabled = true; b.textContent = 'Invio…';
+  try {
+    await api('coda', { tipo: 'rispondi', dati: { dove: x.dove, id: x.id, testo } });
+    localStorage['nd_risp_' + x.id] = '1';
+    $('com-' + i).innerHTML = `<div class="meta ok">✅ Risposta a ${esc(x.chi)} inviata: esce entro 5 minuti.</div>`;
+  } catch (e) { b.disabled = false; b.textContent = '❌ ' + e.message; }
+}
+async function caricaCommenti() {
+  if (localStorage.nd_com) disegnaCommenti(JSON.parse(localStorage.nd_com));
+  try {
+    const j = await api('commenti');
+    localStorage.nd_com = JSON.stringify(j.commenti);
+    disegnaCommenti(j.commenti);
+  } catch (e) { if (!localStorage.nd_com) $('com').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
 }
 async function caricaStat() {
   if (localStorage.nd_stat) disegnaStat(JSON.parse(localStorage.nd_stat));
