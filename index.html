@@ -220,13 +220,16 @@ async function carListe() {
 function disegnaLista(file, vecchia) {
   {
     const j = { file };
-    didascalie = j.file.map(f => f.descrizione || '');
+    // descrizione su Drive = testo Instagram, poi "---TIKTOK---", poi testo TikTok (i video vecchi hanno solo il primo)
+    const parti = j.file.map(f => (f.descrizione || '').split('---TIKTOK---').map(x => x.trim()));
+    didascalie = parti.map(p => p[1] || p[0] || '');
     $('lista').innerHTML = (vecchia ? '<p class="soon">aggiorno…</p>' : '') + (j.file.length ? j.file.map((f, i) =>
       `<div class="file"><div class="nm">${esc(f.nome)}</div><div class="meta">${f.mb} MB · ${new Date(f.data).toLocaleString('it-IT')}</div>` +
-      (f.descrizione ? `<div class="dida">${esc(f.descrizione)}</div>` : '') +
+      (parti[i][0] ? `<div class="dida"><b>📸 Instagram</b>\n${esc(parti[i][0])}</div>` : '') +
+      (parti[i][1] ? `<div class="dida"><b>🎵 TikTok</b>\n${esc(parti[i][1])}</div>` : '') +
       `<div class="azioni">` +
       (f.link ? `<a class="mini" href="${esc(f.link)}" target="_blank" rel="noopener">▶️ Guarda</a>` : '') +
-      (f.descrizione ? `<button class="mini" onclick="copiaDida(${i}, this)">📋 Copia didascalia</button>` : '') +
+      (didascalie[i] ? `<button class="mini" onclick="copiaDida(${i}, this)">📋 Copia per TikTok</button>` : '') +
       (cartellaAtt === 'Pronti' ? (localStorage['nd_ok_' + f.id]
         ? `<span class="mini" style="background:#35d07f">✅ Approvato · lo pubblico su Instagram</span>`
         : `<button class="mini" style="background:#35d07f" onclick="approva('${esc(f.id)}', this)">👍 Approva e pubblica su IG</button>`) : '') +
@@ -243,7 +246,7 @@ async function copiaDida(i, b) {
     ta.select(); document.execCommand('copy'); ta.remove();
   }
   b.textContent = '✅ Copiata! Incollala su TikTok';
-  setTimeout(() => { b.textContent = '📋 Copia didascalia'; }, 3000);
+  setTimeout(() => { b.textContent = '📋 Copia per TikTok'; }, 3000);
 }
 async function approva(id, b) {
   if (!b.dataset.sicuro) { // primo tocco: chiede conferma, cosi non si pubblica per sbaglio
